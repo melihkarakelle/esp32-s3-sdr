@@ -11,6 +11,7 @@
 #include "shared.h"
 #include "lrpt_task.h"
 #include "pass_sched.h"
+#include "wifisetup.h"
 #include "src/rtl/rtl-sdr.h"
 
 static rtlsdr_dev_t *sdr;
@@ -89,12 +90,12 @@ int rtlClients() { return peers[0].on + peers[1].on + peers[2].on; }
 
 static bool wifiConnect() {
   String ssid = prefs.getString("ssid", ""), pass = prefs.getString("pass", "");
-  if (!ssid.length()) { Serial.println("WIFI no settings stored (run setwifi.py)"); return false; }
+  if (!ssid.length()) { Serial.println("WIFI no settings stored"); return false; }
   WiFi.setHostname("esp32-sdr");
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
   WiFi.begin(ssid.c_str(), pass.c_str());
-  for (int i = 0; i < 60 && WiFi.status() != WL_CONNECTED; i++) delay(250);
+  for (int i = 0; i < 80 && WiFi.status() != WL_CONNECTED; i++) delay(250);
   if (WiFi.status() != WL_CONNECTED) { Serial.println("WIFI connect failed"); return false; }
   Serial.printf("WIFI ok ip %s rssi %d\n", WiFi.localIP().toString().c_str(), WiFi.RSSI());
   MDNS.begin("esp32-sdr");
@@ -116,7 +117,7 @@ void setup() {
   ledWrite(120, 0, 0); delay(400); ledWrite(0, 120, 0); delay(400); ledWrite(0, 0, 120); delay(400); ledWrite(0, 0, 0);
   prefs.begin("sdr", false);
   ring = (uint8_t *)ps_malloc(RING);
-  wifiConnect();
+  if (!wifiConnect()) wifisetup_run(prefs.getString("ssid", "").length() > 0);   // no network: setup access point
   if (!usbhost_begin()) { Serial.println("usb host init failed"); return; }
   while (!usbhost_wait_device(5000)) Serial.println("...no dongle");
   if (rtlsdr_open(&sdr, 0)) { Serial.println("rtlsdr_open failed"); sdr = nullptr; return; }

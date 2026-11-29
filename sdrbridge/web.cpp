@@ -9,6 +9,7 @@
 #include "shared.h"
 #include "lrpt_task.h"
 #include "pass_sched.h"
+#include "wifisetup.h"
 #include <FFat.h>
 #include "page.h"
 
@@ -151,6 +152,8 @@ static void handle(Http &h) {
   if (!strcmp(path, "/") || !strncmp(path, "/?", 2)) {
     h.c.printf("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-cache\r\nContent-Length: %u\r\nConnection: close\r\n\r\n", (unsigned)strlen(PAGE));
     h.c.write((const uint8_t *)PAGE, strlen(PAGE));
+  } else if (!strcmp(path, "/wifi") || !strncmp(path, "/savewifi", 9)) {
+    if (strncmp(path, "/savewifi", 9) || !wifisetup_save(path, h.c)) wifisetup_page(h.c);
   } else if (!strncmp(path, "/passes", 7)) {
     String j = passes_json();
     h.c.printf("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nContent-Length: %u\r\nConnection: close\r\n\r\n", j.length());

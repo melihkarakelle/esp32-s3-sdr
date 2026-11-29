@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Play a u8 IQ file into the board in real time (port 1235 replaces the dongle samples), with the
 on-board Meteor decoder switched on, and print the decoder status once a second.
-usage: inject.py <iq.u8> [host=192.168.1.145] [samplerate=250000]"""
+usage: inject.py <iq.u8> [host=esp32-sdr.local] [samplerate=250000]"""
 import sys, socket, time, json, urllib.request, threading
-fn = sys.argv[1]; host = sys.argv[2] if len(sys.argv) > 2 else '192.168.1.145'
+fn = sys.argv[1]; host = sys.argv[2] if len(sys.argv) > 2 else 'esp32-sdr.local'
 fs = int(sys.argv[3]) if len(sys.argv) > 3 else 250000
 get = lambda p: json.load(urllib.request.urlopen('http://%s%s' % (host, p), timeout=5))
 # AUTO=1 in the environment: leave the decoder alone (the board's scheduler switches it)

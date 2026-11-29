@@ -121,7 +121,7 @@ nav button.act{background:#182230;color:var(--text)}
     <div class="row"><label>Floor</label><input id="floor" type="range" min="-120" max="-10" step="1"><output id="floorv" class="mono"></output></div>
     <div class="row"><label></label><button id="auto" class="act">Auto range</button></div>
   </div>
-  <div class="card"><h2>Link</h2><div class="kv mono" id="kv"></div></div>
+  <div class="card"><h2>Link</h2><div class="kv mono" id="kv"></div><p class="hint"><a href="/wifi" style="color:var(--acc)">Wi-Fi settings</a></p></div>
 </aside>
 </main>
 <script>
@@ -422,13 +422,13 @@ $("msave").onclick=()=>{if(!img.height)return;$("mimg").toBlob(b=>{const a=docum
 const DIRS=["N","NE","E","SE","S","SW","W","NW"],dir=a=>DIRS[Math.round(a/45)%8];
 const fmtDay=t=>new Date(t*1000).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});
 const fmtHM=t=>new Date(t*1000).toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
-function until(s){if(s<=0)return"now";const h=Math.floor(s/3600),m=Math.ceil(s%3600/60);return"in "+(h?h+" h ":"")+m+" min"}
+function until(s){if(s<=0)return"now";const t=Math.ceil(s/60),h=Math.floor(t/60),m=t%60;return"in "+(h?h+" h ":"")+m+" min"}
 let viewId=0,savedKey="",locShown=false,delArm=0;
 function sched(j){
   const s=j.sched,now=s.time;
   $("pauto").textContent=s.auto?"Auto-record on":"Auto-record off";$("pauto").classList.toggle("act",!!s.auto);
   $("pminel").value=String(s.minel);
-  if(!locShown&&document.activeElement!==$("plat")&&document.activeElement!==$("plon")){$("plat").value=s.lat||"";$("plon").value=s.lon||"";locShown=true}
+  if(!locShown&&document.activeElement!==$("plat")&&document.activeElement!==$("plon")){const has=s.lat||s.lon;$("plat").value=has?s.lat:"";$("plon").value=has?s.lon:"";locShown=true}
   const loc=s.lat||s.lon;
   $("pnext").innerHTML=!now?'<div class="empty">Waiting for the clock (needs internet once after power-up).</div>':!loc?'<div class="empty">Enter the receiver location below to get pass times.</div>':
     !s.next.length?'<div class="empty">Calculating…</div>':s.next.map(p=>{const live=now>=p[0]&&now<p[1];

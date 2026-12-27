@@ -115,6 +115,8 @@ nav button.act{background:#182230;color:var(--text)}
     <div class="row"><label></label><button id="agc">Auto gain</button></div>
     <div class="row"><label>Span</label><select id="rate"><option value="250000">250 kHz</option><option value="300000">300 kHz</option></select></div>
     <div class="row"><label>Step</label><select id="step"><option value="1000">1 kHz</option><option value="5000">5 kHz</option><option value="12500">12.5 kHz</option><option value="25000" selected>25 kHz</option><option value="100000">100 kHz</option><option value="1000000">1 MHz</option></select></div>
+    <div class="row"><label>PPM</label><input id="ppmV" type="range" min="-200" max="200" step="1"><output id="ppmVal" class="mono"></output></div>
+    <div class="row"><label></label><button id="setPPM">Set PPM</button></div>
   </div>
   <div class="card"><h2>Display</h2>
     <div class="row"><label>Ceiling</label><input id="ceil" type="range" min="-110" max="0" step="1"><output id="ceilv" class="mono"></output></div>
@@ -321,8 +323,8 @@ nav button.act{background:#182230;color:var(--text)}
 <script>
 const $=id=>document.getElementById(id);
 const N=1024,FR=16+N;
-const PRESETS=[["Meteor M2-4","137.900",137900000],["Meteor alt","137.100",137100000],["ISS voice","145.800",145800000],["ISM 433","433.920",433920000],["MeshCore","869.618",869618000],["FM radio","98.000",98000000],["Self-test","96.000",96000000]];
-let st={freq:137900000,rate:250000,gain:-1,gains:[]},last=new Uint8Array(N),smooth=new Float32Array(N).fill(-120);
+const PRESETS=[["Meteor M2-4","137.900",137900000],["Meteor alt","137.100",137100000],["ISS voice","145.800",145800000],["ISM 433","433.920",433920000],["MeshCore","869.618",869618000],["FM radio","98.000",98000000],["Self-test","96.000",96000000],["Weather","162.475",162475000]];
+let st={freq:137900000,rate:250000,gain:-1,gains:[],ppm:0},last=new Uint8Array(N),smooth=new Float32Array(N).fill(-120);
 let floorDb=-80,ceilDb=-30,autoRange=true,frames=0,fps=0,lastFreq=0,pending=null,busy=false;
 const spec=$("spec"),wf=$("wf"),sx=spec.getContext("2d"),wx=wf.getContext("2d"),row=wx.createImageData(N,1);
 // waterfall colour map
@@ -342,9 +344,13 @@ function renderDigits(){
   document.title=(st.freq/1e6).toFixed(3)+" MHz · ESP32-S3 SDR";
 }
 function tune(hz){hz=Math.max(24e6,Math.min(1766e6,Math.round(hz)));st.freq=hz;renderDigits();send({f:hz})}
+function ppm(ppmV){st.ppm=ppmV;send({p:ppmV})}
+
 function send(o){pending=Object.assign(pending||{},o);pump()}
+
 async function pump(){if(busy||!pending)return;busy=true;const q=new URLSearchParams(pending).toString();pending=null;
   try{apply(await (await fetch("/set?"+q)).json(),true)}catch(e){}busy=false;pump()}
+
 function apply(j,fromSet){
   const hadGains=st.gains.length;
   if(!pending&&!busy||fromSet){st.freq=j.freq;st.gain=j.gain}
@@ -360,6 +366,8 @@ function apply(j,fromSet){
   $("kv").innerHTML=`<span>Receiver</span><span>${j.sdr?"R820T ready":"no dongle"}</span><span>USB stream</span><span style="color:${okRate?"var(--ok)":"var(--warn)"}">${(j.usb/1000).toFixed(0)} kB/s</span><span>Centre signal</span><span>+${j.snr.toFixed(0)} dB</span><span>Dropped</span><span>${j.drop}</span><span>Wi-Fi</span><span>${j.rssi} dBm</span><span>rtl_tcp clients</span><span>${j.clients}</span><span>Display</span><span>${fps} fps</span><span>Uptime</span><span>${Math.floor(j.up/60)} min</span>`;
   if(tab==="sdr")$("status").textContent=`${(j.usb/1000).toFixed(0)} kB/s · Wi-Fi ${j.rssi} dBm · ${fps} fps`;
 }
+
+
 function meteor(j){
   const l=j.lrpt,on=!!l.on,sig=l.conf>2.4,rx=l.okr>0||l.badr>0,clean=l.okr>0&&!l.badr;
   if(document.activeElement!==$("mfreq"))$("mfreq").value=String(j.sched.mf);
@@ -414,6 +422,7 @@ async function imgSync(l){
   }catch(e){}
   imgBusy=false;
 }
+
 $("mview").onchange=imgDraw;
 $("mrot").onclick=()=>{imgRot=!imgRot;$("mrot").classList.toggle("act",imgRot);imgDraw()};
 $("msave").onclick=()=>{if(!img.height)return;$("mimg").toBlob(b=>{const a=document.createElement("a"),t=new Date(),p=n=>String(n).padStart(2,"0");
@@ -546,6 +555,9 @@ $("rate").onchange=e=>send({r:e.target.value});
 $("floor").oninput=e=>{autoRange=false;floorDb=+e.target.value;if(ceilDb<floorDb+10)ceilDb=floorDb+10;setRange()};
 $("ceil").oninput=e=>{autoRange=false;ceilDb=+e.target.value;if(floorDb>ceilDb-10)floorDb=ceilDb-10;setRange()};
 $("auto").onclick=()=>{autoRange=true;doAuto()};
+$("setPPM").onclick=e=>{ ppm(st.ppm);};
+$("ppmV").oninput=e=>{st.ppm=$("ppmV").value; $("ppmVal").textContent=(st.ppm)+" ppm";};
+
 addEventListener("resize",()=>{sizeSpec();draw()});
 setInterval(()=>{fps=frames-(setInterval.f||0);setInterval.f=frames},1000);
 sizeSpec();setRange();renderDigits();poll();setInterval(poll,1500);stream();

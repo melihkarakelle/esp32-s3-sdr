@@ -1,7 +1,7 @@
 // Built-in web UI: spectrum computed on the board, streamed to the browser, plus tuning controls.
 //   GET /            the page
 //   GET /state       JSON status
-//   GET /set?f=<Hz>&g=<0.1 dB|a>&r=<Hz>   change settings, returns JSON status
+//   GET /set?f=<Hz>&g=<0.1 dB|a>&r=<Hz>&p=<ppmV>   change settings, returns JSON status
 //   GET /stream      endless binary stream of spectrum frames (16-byte header + NFFT bytes)
 #include <Arduino.h>
 #include <WiFi.h>
@@ -192,6 +192,7 @@ static void handle(Http &h) {
     if (sdrReady() && !strncmp(path, "/set", 4)) {
       if (arg(path, "f", v, sizeof v)) sdrSetFreq(strtoul(v, nullptr, 10));
       if (arg(path, "g", v, sizeof v)) sdrSetGain(v[0] == 'a' ? -1 : atoi(v));
+      if (arg(path, "p", v, sizeof v)) sdrSetDrift(atoi(v));
       if (arg(path, "lrpt", v, sizeof v)) { bool on = v[0] == '1'; if (on != lrpt.enabled) { lrpt_enable(on); sched_decoder_changed(on, true); } }
       for (const char *k : {"auto", "lat", "lon", "minel", "mf", "fakepass"}) if (arg(path, k, v, sizeof v)) sched_set(k, v);
       if (arg(path, "r", v, sizeof v)) { uint32_t r = strtoul(v, nullptr, 10); if (r >= 225001 && r <= 300000 && r != rate) sdrSetRate(r); }

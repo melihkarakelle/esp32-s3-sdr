@@ -34,6 +34,7 @@ static volatile uint32_t rxBytes, sentBytes;
 uint32_t rate = 250000, freq = 137900000, usbRate;
 int gainTenth = -1;
 int ngains, gains[40];
+int ppmDrift=0;
 
 static void onData(const uint8_t *d, int len) {
   rxBytes += len;
@@ -69,6 +70,13 @@ void sdrSetRate(uint32_t hz) {
   rtlsdr_set_sample_rate(sdr, hz);
   restartStream();
   if (hz > 300000) Serial.printf("WARN rate %u too high for full-speed USB, samples will drop\n", (unsigned)hz);
+}
+
+void sdrSetDrift(int ppm) {
+  ppmDrift = ppm;
+  usbhost_stream_stop();
+  rtlsdr_set_freq_correction(sdr,ppmDrift);
+  restartStream();
 }
 
 // rtl_tcp client commands

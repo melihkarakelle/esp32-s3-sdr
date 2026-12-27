@@ -13,5 +13,6 @@ int rtlClients();
 void sdrSetFreq(uint32_t hz);
 void sdrSetGain(int tenth);
 void sdrSetRate(uint32_t hz);
+void sdrSetDrift(int ppm);
 void web_begin();
 void web_loop();
